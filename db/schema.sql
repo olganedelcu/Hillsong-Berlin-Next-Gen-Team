@@ -54,9 +54,8 @@ ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY public_events ON public.events FOR SELECT TO anon, authenticated USING (true);
 CREATE POLICY team_events ON public.events FOR ALL TO authenticated USING (public.is_team()) WITH CHECK (public.is_team());
 
--- Private bucket for lesson photos (signed URLs are created in the browser; only files of published lessons are readable by visitors).
+-- Private bucket for lesson photos (signed URLs are issued server-side for published lessons only).
 INSERT INTO storage.buckets (id, name, public) VALUES ('lesson-images', 'lesson-images', false) ON CONFLICT DO NOTHING;
-CREATE POLICY published_image_read ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'lesson-images' AND EXISTS (SELECT 1 FROM public.lessons l WHERE l.published AND storage.objects.name = ANY(l.images)));
 CREATE POLICY team_image_read   ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'lesson-images' AND public.is_team());
 CREATE POLICY team_image_upload ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'lesson-images' AND public.is_team());
 CREATE POLICY team_image_update ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'lesson-images' AND public.is_team()) WITH CHECK (bucket_id = 'lesson-images' AND public.is_team());
